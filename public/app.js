@@ -165,13 +165,12 @@ async function copyCode() {
     toast('Room code copied');
   } catch { toast('Room code: ' + game.code); }
 }
-async function copyInvite() { const link = location.origin + '/?room=' + encodeURIComponent(game.code); try { await navigator.clipboard.writeText(link); toast('Invite link copied'); } catch { toast(link); } }
 function back() { game = null; clearTimeout(reconnectTimer); clearInterval(countdownTimer); countdownTimer = null; advancing = false; socket?.close(); socket = null; sessionStorage.removeItem('xando'); $('#game').classList.add('hidden'); $('#lobby').classList.remove('hidden'); showError(''); }
 
 $('#create').addEventListener('click', create); $('#join').addEventListener('click', join);
 $('#code').addEventListener('input', event => { event.target.value = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
 $('#code').addEventListener('keydown', event => { if (event.key === 'Enter') join(); });
-$('#reset').addEventListener('click', reset); $('#room').addEventListener('click', copyCode); $('#invite').addEventListener('click', copyInvite); $('#back').addEventListener('click', back);
+$('#reset').addEventListener('click', reset); $('#room').addEventListener('click', copyCode); $('#back').addEventListener('click', back);
 const roomFromLink = new URLSearchParams(location.search).get('room')?.trim().toUpperCase();
 if (roomFromLink && /^[A-Z0-9]{6}$/.test(roomFromLink)) {
   $('#code').value = roomFromLink;

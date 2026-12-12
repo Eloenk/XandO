@@ -19,4 +19,4 @@ Deploy this repository as a Node service or use the included Dockerfile. Railway
 
 Board sizes are 3×3, 8×8, and 10×10; winning lines require 3, 4, and 5 marks respectively. A shared five-second countdown starts each next round automatically and scores carry across rounds.
 
-Use **Copy invite link** to share a direct room link. If the same room is already open in another tab on the same browser and site, the new tab alerts the active tab and avoids joining again.
+If the same room is opened in another tab on the same browser and site, the new tab alerts the active tab and avoids joining again.

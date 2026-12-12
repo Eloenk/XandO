@@ -17,7 +17,6 @@ input:focus{border-color:#B59A68}
 .divider{color:#B59A68}.divider i{background:#514738}
 .room{border:0;background:#B59A68;color:#29251F;font-weight:600;cursor:pointer}
 .room b{color:#29251F}
-.invite{white-space:nowrap;font-size:9px;padding:8px 10px}
 button.room:hover,.join button:hover,.reset:hover{background:#c4aa7b}
 button.room.copied{background:#E8DDC6;color:#29251F}
 .back-btn,nav button:not(.room){background:#514738;color:#E8DDC6;border:0;border-radius:5px;padding:8px 11px}
@@ -48,4 +47,4 @@ button.room.copied{background:#E8DDC6;color:#29251F}
 .countdown{font:600 clamp(62px,12vw,94px)/1 'Space Grotesk',sans-serif;margin:4px 0 8px}
 .countbar{height:3px;max-width:420px;margin:20px auto 0;background:rgba(255,255,255,.22);overflow:hidden}
 .countbar i{display:block;height:100%;width:0;background:#fff;transition:width .5s linear}
-@media(max-width:650px){.board-frame{width:min(100%,390px)}.board{width:100%}nav{gap:5px}nav button:not(.room){padding:7px 8px;font-size:9px}.room{padding:6px 8px;font-size:8px}.invite{padding:7px 8px;font-size:8px}}
+@media(max-width:650px){.board-frame{width:min(100%,390px)}.board{width:100%}nav{gap:5px}nav button:not(.room){padding:7px 8px;font-size:9px}.room{padding:6px 8px;font-size:8px}}
