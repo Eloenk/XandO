@@ -70,7 +70,7 @@ function connectRoom() {
   socket = roomSocket;
   roomSocket.onmessage = event => {
     if (!game) return;
-    try { const next = JSON.parse(event.data), player = game.player; game = {...game, ...next, player}; draw(game); }
+    try { const next = JSON.parse(event.data), player = Number.isInteger(next.player) ? next.player : game.player; game = {...game, ...next, player}; draw(game); }
     catch (error) { console.error('Invalid room update', error); }
   };
   roomSocket.onclose = () => { if (socket === roomSocket && game) reconnectTimer = setTimeout(connectRoom, 1000); };

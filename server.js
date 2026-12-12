@@ -51,8 +51,9 @@ function winningCells(board, size, index, mark) {
 }
 function playerFor(room, sessionToken) { return room.players.findIndex(p => Boolean(sessionToken) && p?.token === sessionToken); }
 function broadcast(room) {
-  const message = JSON.stringify(snapshot(room));
-  for (const client of room.clients) if (client.readyState === WebSocket.OPEN) client.send(message);
+  for (const client of room.clients) if (client.readyState === WebSocket.OPEN) {
+    client.send(JSON.stringify(snapshot(room, client.player)));
+  }
 }
 async function handleAPI(req, res, path) {
   if (req.method !== 'POST') return fail(res, 405, 'Use POST.');
@@ -123,7 +124,7 @@ const server = http.createServer(async (req, res) => {
   try {
     const contents = await readFile(join(root, 'public', file));
     const types = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8'};
-    res.writeHead(200, {'content-type':types[extname(file)] || 'application/octet-stream'}); res.end(contents);
+    res.writeHead(200, {'content-type':types[extname(file)] || 'application/octet-stream', 'cache-control':'no-store'}); res.end(contents);
   } catch { res.writeHead(404); res.end('Not found'); }
 });
 
@@ -133,10 +134,12 @@ server.on('upgrade', (req, socket, head) => {
   if (url.pathname !== '/ws') { socket.destroy(); return; }
   const room = rooms.get(String(url.searchParams.get('code') || '').trim().toUpperCase());
   const sessionToken = url.searchParams.get('token');
-  if (!room || playerFor(room, sessionToken) < 0) { socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); socket.destroy(); return; }
+  const player = room ? playerFor(room, sessionToken) : -1;
+  if (!room || player < 0) { socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); socket.destroy(); return; }
   sockets.handleUpgrade(req, socket, head, client => {
+    client.player = player;
     room.clients.add(client);
-    client.send(JSON.stringify(snapshot(room)));
+    client.send(JSON.stringify(snapshot(room, player)));
     client.on('close', () => room.clients.delete(client));
     client.on('error', () => room.clients.delete(client));
   });
