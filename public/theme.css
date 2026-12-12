@@ -43,6 +43,7 @@ button.room.copied{background:#E8DDC6;color:#29251F}
 .player{border-color:#514738}.how{background:#514738;color:#E8DDC6}.how p{color:#E8DDC6}
 .win-overlay{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2}
 .win-overlay line{stroke:#B59A68;stroke-width:10;stroke-linecap:round;stroke-dasharray:1600;stroke-dashoffset:1600;animation:draw-win-line 1.4s ease-out forwards}
+.win-overlay.line-o line{stroke:#fff}
 @keyframes draw-win-line{to{stroke-dashoffset:0}}
 #toast{background:#E8DDC6;color:#29251F}
 .scoreline{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:10px 0 5px;padding:9px 0;border-top:1px solid #B59A68;border-bottom:1px solid #B59A68;color:#fff;font:500 12px 'DM Mono',monospace;letter-spacing:0}

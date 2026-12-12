@@ -130,11 +130,15 @@ function draw(g) {
     const last = board.children[g.winningLine.at(-1)].getBoundingClientRect();
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-    svg.setAttribute('viewBox', '0 0 1000 1000'); svg.classList.add('win-overlay');
-    line.setAttribute('x1', String((first.left + first.width/2 - bounds.left) / bounds.width * 1000));
-    line.setAttribute('y1', String((first.top + first.height/2 - bounds.top) / bounds.height * 1000));
-    line.setAttribute('x2', String((last.left + last.width/2 - bounds.left) / bounds.width * 1000));
-    line.setAttribute('y2', String((last.top + last.height/2 - bounds.top) / bounds.height * 1000));
+    svg.setAttribute('viewBox', '0 0 1000 1000'); svg.classList.add('win-overlay', g.winner === 1 ? 'line-o' : 'line-x');
+    let x1 = first.left + first.width/2 - bounds.left, y1 = first.top + first.height/2 - bounds.top;
+    let x2 = last.left + last.width/2 - bounds.left, y2 = last.top + last.height/2 - bounds.top;
+    const length = Math.hypot(x2 - x1, y2 - y1), extension = Math.min(first.width, last.width) * .44;
+    if (length) { const dx = (x2 - x1) / length * extension, dy = (y2 - y1) / length * extension; x1 -= dx; y1 -= dy; x2 += dx; y2 += dy; }
+    line.setAttribute('x1', String(x1 / bounds.width * 1000));
+    line.setAttribute('y1', String(y1 / bounds.height * 1000));
+    line.setAttribute('x2', String(x2 / bounds.width * 1000));
+    line.setAttribute('y2', String(y2 / bounds.height * 1000));
     const animStartedAt = (g.lineAnimEndsAt || Date.now()) - 1400;
     line.style.animationDelay = '-' + Math.max(0, Date.now() - animStartedAt) + 'ms';
     svg.append(line); board.append(svg);
@@ -239,9 +243,9 @@ async function reset() { try { acceptUpdate(await api('reset', {code:game.code, 
 async function replaySeries() { try { acceptUpdate(await api('replay', {code:game.code, token:game.token})); } catch (error) { toast(error.message); } }
 async function leaveGame() {
   if (!game) return back();
-  try { await api('leave', {code:game.code, token:game.token}); }
-  catch { toast('Connection lost. The room will close after the reconnect timeout.'); }
+  const leaveRequest = api('leave', {code:game.code, token:game.token});
   back();
+  leaveRequest.catch(() => showError('Could not reach the room server. The other player may not receive the leave notice.'));
 }
 function toast(message) { const el = $('#toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200); }
 async function copyCode() {
@@ -254,7 +258,7 @@ async function copyCode() {
     toast('Room code copied');
   } catch { toast('Room code: ' + game.code); }
 }
-function back() { game = null; clearTimeout(reconnectTimer); clearTimeout(harderTimer); clearInterval(countdownTimer); clearInterval(turnClockTimer); clearInterval(closedTimer); countdownTimer = null; turnClockTimer = null; closedTimer = null; harderTimer = null; advancing = false; socket?.close(); socket = null; sessionStorage.removeItem('xando'); $('#game').classList.add('hidden'); $('#lobby').classList.remove('hidden'); showError(''); }
+function back() { game = null; clearTimeout(reconnectTimer); clearTimeout(harderTimer); clearInterval(countdownTimer); clearInterval(turnClockTimer); clearInterval(closedTimer); countdownTimer = null; turnClockTimer = null; closedTimer = null; harderTimer = null; advancing = false; socket?.close(); socket = null; sessionStorage.removeItem('xando'); $('#game').classList.add('hidden'); $('#lobby').classList.remove('hidden'); ['room-closed','series-overlay','round-overlay','harder-overlay','mode-dialog'].forEach(id => $('#'+id).classList.add('hidden')); showError(''); }
 
 $('#create').addEventListener('click', openModeDialog); $('#join').addEventListener('click', join);
 document.querySelector('[data-create-mode="classic"]').addEventListener('click', () => { $('#create-mode-step').classList.add('hidden'); $('#create-board-step').classList.remove('hidden'); });
