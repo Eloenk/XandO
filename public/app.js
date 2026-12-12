@@ -87,7 +87,7 @@ function draw(g) {
     for (let index = 0; index < n * n; index++) {
       const button = document.createElement('button'), mark = g.board[index];
       button.className = 'cell' + (mark === 'O' ? ' o' : ''); button.textContent = mark || '';
-      button.disabled = Boolean(mark) || g.status !== 'playing' || g.turn !== g.player;
+      button.disabled = Boolean(mark) || g.status !== 'playing';
       button.setAttribute('aria-label', 'Row ' + (Math.floor(index/n)+1) + ', column ' + (index%n+1) + (mark ? ', ' + mark : ''));
       button.addEventListener('click', () => play(index)); board.append(button);
     }
@@ -131,7 +131,12 @@ function draw(g) {
   $('#title').textContent = title; $('#reset').classList.add('hidden');
 }
 function escapeHtml(text) { return String(text).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char])); }
-async function play(index) { try { game = {...game, ...await api('move', {code:game.code, token:game.token, index})}; draw(game); } catch (error) { toast(error.message); } }
+async function play(index) {
+  if (game.status !== 'playing') return toast('Waiting for the other player to join.');
+  if (game.turn !== game.player) return toast('Wait for your turn.');
+  try { game = {...game, ...await api('move', {code:game.code, token:game.token, index})}; draw(game); }
+  catch (error) { toast(error.message); }
+}
 function startCountdown() {
   if (countdownTimer) return;
   countdownTimer = setInterval(async () => {
