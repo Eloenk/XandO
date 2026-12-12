@@ -1,5 +1,34 @@
 const $ = selector => document.querySelector(selector);
-let size = 3, game = null, socket = null, reconnectTimer = null, countdownTimer = null, toastTimer, advancing = false, boardSignature = '';
+let size = 3, game = null, socket = null, reconnectTimer = null, countdownTimer = null, toastTimer, copyTimer, advancing = false, boardSignature = '';
+const tabId = globalThis.crypto?.randomUUID?.() || String(Date.now()) + Math.random();
+const roomTabs = 'BroadcastChannel' in window ? new BroadcastChannel('xando-room-tabs') : null;
+const probeReplies = new Map();
+
+if (roomTabs) roomTabs.addEventListener('message', event => {
+  const message = event.data || {};
+  if (message.type === 'probe' && game?.code === message.code && message.from !== tabId) {
+    roomTabs.postMessage({type:'active', code:message.code, to:message.from, probe:message.probe});
+    window.focus();
+  } else if (message.type === 'active' && message.to === tabId) {
+    const resolve = probeReplies.get(message.probe);
+    if (resolve) { probeReplies.delete(message.probe); resolve(true); }
+  }
+});
+
+function hasRoomInAnotherTab(code) {
+  if (!roomTabs) return Promise.resolve(false);
+  const probe = tabId + ':' + Math.random().toString(36).slice(2);
+  return new Promise(resolve => {
+    const timeout = setTimeout(() => { probeReplies.delete(probe); resolve(false); }, 300);
+    probeReplies.set(probe, found => { clearTimeout(timeout); resolve(found); });
+    roomTabs.postMessage({type:'probe', code, from:tabId, probe});
+  });
+}
+
+function duplicateRoomMessage(code) {
+  $('#code').value = code;
+  showError('This room is already open in another tab. Switch to that game to continue.');
+}
 
 document.querySelectorAll('.sizes button').forEach(button => button.addEventListener('click', () => {
   document.querySelectorAll('.sizes button').forEach(item => item.classList.remove('selected'));
@@ -25,6 +54,7 @@ async function join() {
   showError(''); const code = $('#code').value.trim().toUpperCase(), name = playerName();
   if (!name) { $('#name').focus(); return showError('Enter your username to join a room.'); }
   if (!/^[A-Z0-9]{6}$/.test(code)) return showError('Enter the six-character room code.');
+  if (await hasRoomInAnotherTab(code)) return duplicateRoomMessage(code);
   try { game = await api('join', {code, name}); enterGame(); }
   catch (error) { showError(error.message); }
 }
@@ -125,15 +155,33 @@ function startCountdown() {
 }
 async function reset() { try { game = {...game, ...await api('reset', {code:game.code, token:game.token})}; draw(game); } catch (error) { toast(error.message); } }
 function toast(message) { const el = $('#toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200); }
-async function copyCode() { try { await navigator.clipboard.writeText(game.code); toast('Room code copied'); } catch { toast('Room code: ' + game.code); } }
+async function copyCode() {
+  try {
+    await navigator.clipboard.writeText(game.code);
+    const button = $('#room'); button.textContent = 'CODE COPIED ✓'; button.classList.add('copied'); button.blur();
+    clearTimeout(copyTimer); copyTimer = setTimeout(() => {
+      if (game) { button.textContent = 'ROOM CODE · ' + game.code + ' ⧉'; button.classList.remove('copied'); }
+    }, 1400);
+    toast('Room code copied');
+  } catch { toast('Room code: ' + game.code); }
+}
+async function copyInvite() { const link = location.origin + '/?room=' + encodeURIComponent(game.code); try { await navigator.clipboard.writeText(link); toast('Invite link copied'); } catch { toast(link); } }
 function back() { game = null; clearTimeout(reconnectTimer); clearInterval(countdownTimer); countdownTimer = null; advancing = false; socket?.close(); socket = null; sessionStorage.removeItem('xando'); $('#game').classList.add('hidden'); $('#lobby').classList.remove('hidden'); showError(''); }
 
 $('#create').addEventListener('click', create); $('#join').addEventListener('click', join);
 $('#code').addEventListener('input', event => { event.target.value = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
 $('#code').addEventListener('keydown', event => { if (event.key === 'Enter') join(); });
-$('#reset').addEventListener('click', reset); $('#room').addEventListener('click', copyCode); $('#back').addEventListener('click', back);
+$('#reset').addEventListener('click', reset); $('#room').addEventListener('click', copyCode); $('#invite').addEventListener('click', copyInvite); $('#back').addEventListener('click', back);
+const roomFromLink = new URLSearchParams(location.search).get('room')?.trim().toUpperCase();
+if (roomFromLink && /^[A-Z0-9]{6}$/.test(roomFromLink)) {
+  $('#code').value = roomFromLink;
+  hasRoomInAnotherTab(roomFromLink).then(active => { if (active) duplicateRoomMessage(roomFromLink); });
+}
 const saved = sessionStorage.getItem('xando');
 if (saved) try {
   const session = JSON.parse(saved);
-  api('join', {code:session.code, token:session.token}).then(result => { game = result; enterGame(); }).catch(() => sessionStorage.removeItem('xando'));
+  hasRoomInAnotherTab(session.code).then(active => {
+    if (active) { sessionStorage.removeItem('xando'); duplicateRoomMessage(session.code); return; }
+    api('join', {code:session.code, token:session.token}).then(result => { game = result; enterGame(); }).catch(() => sessionStorage.removeItem('xando'));
+  });
 } catch { sessionStorage.removeItem('xando'); }
