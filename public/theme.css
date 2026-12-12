@@ -1,0 +1,49 @@
+:root{--bg:#29251F;--panel:#332E26;--line:#514738;--text:#E8DDC6;--muted:#B59A68;--lime:#B59A68;--orange:#B59A68}
+body{background:var(--bg);color:var(--text)}
+#lobby{position:relative;isolation:isolate}
+#lobby:before{content:"";position:absolute;z-index:-1;inset:7% -7%;pointer-events:none;background:radial-gradient(ellipse at 22% 48%,rgba(181,154,104,.18),transparent 42%),radial-gradient(ellipse at 77% 58%,rgba(232,221,198,.09),transparent 38%);filter:blur(18px)}
+header,nav,footer{border-color:#514738}
+.live,.note,.muted,.row small,.sizes small,.foot,.caption,.player .psub,.share{color:#B59A68}
+.live i,.dot{background:#B59A68;box-shadow:none}
+.brand:first-letter,.brand span,.intro small,.board-head small,h1 em,.tag b,footer em,.room b{color:#B59A68}
+.card,aside{background:#332E26;border-color:#514738;box-shadow:none}
+input{background:#29251F;border-color:#514738;color:#E8DDC6}
+input:focus{border-color:#B59A68}
+.sizes button{background:#29251F;border-color:#514738;color:#E8DDC6}
+.sizes button.selected{background:#514738;border-color:#B59A68;box-shadow:none}
+.primary{background:#B59A68;color:#29251F}
+.primary:hover{background:#c4aa7b}
+.join button,.reset{border-color:#B59A68;background:#514738;color:#E8DDC6}
+.divider{color:#B59A68}.divider i{background:#514738}
+.room{border:0;background:#B59A68;color:#29251F;font-weight:600;cursor:pointer}
+.room b{color:#29251F}
+button.room:hover,.join button:hover,.reset:hover{background:#c4aa7b}
+.back-btn,nav button:not(.room){background:#514738;color:#E8DDC6;border:0;border-radius:5px;padding:8px 11px}
+.board-frame{position:relative;width:min(100%,390px);margin:0 auto}
+.board{position:relative;width:100%;max-width:none;gap:2px;padding:4px;background:#514738;border:0;border-radius:9px}
+.cell{background:#29251F;border:0;border-radius:3px;color:#B59A68;font-size:clamp(64px,17vw,98px);line-height:1}
+.board[data-size="8"] .cell{font-size:clamp(24px,5vw,40px)}
+.board[data-size="10"] .cell{font-size:clamp(20px,4.5vw,34px)}
+.cell.o,.mark.o{color:#E8DDC6}
+.cell:not(:disabled):hover{background:#615645}
+.mark{background:#514738;color:#B59A68}
+.mark.o{background:#514738;color:#E8DDC6}
+.player{border-color:#514738}.how{background:#514738;color:#E8DDC6}.how p{color:#E8DDC6}
+.win-overlay{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2}
+.win-overlay line{stroke:#B59A68;stroke-width:10;stroke-linecap:round;stroke-dasharray:1600;stroke-dashoffset:1600;animation:draw-win-line 1.4s ease-out forwards}
+@keyframes draw-win-line{to{stroke-dashoffset:0}}
+#toast{background:#E8DDC6;color:#29251F}
+.scoreline{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:10px 0 5px;padding:9px 0;border-top:1px solid #B59A68;border-bottom:1px solid #B59A68;color:#fff;font:500 12px 'DM Mono',monospace;letter-spacing:0}
+.score-player{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px;color:#fff;overflow-wrap:anywhere}
+.score-player:last-child{text-align:right;align-items:flex-end}
+.score-player b{color:#fff;font:600 16px 'DM Mono',monospace}
+.score-divider{color:#fff;font-size:17px}
+.round-overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(41,37,31,.34);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff}
+.round-band{width:100%;padding:30px 20px 24px;text-align:center;background:rgba(41,37,31,.94);border-top:1px solid rgba(232,221,198,.28);border-bottom:1px solid rgba(232,221,198,.28);color:#fff}
+.round-kicker,.round-message,.countdown{color:#fff}
+.round-kicker{font:10px 'DM Mono',monospace;letter-spacing:2px}
+.round-message{margin-top:12px;font:500 15px 'DM Sans',sans-serif}
+.countdown{font:600 clamp(62px,12vw,94px)/1 'Space Grotesk',sans-serif;margin:4px 0 8px}
+.countbar{height:3px;max-width:420px;margin:20px auto 0;background:rgba(255,255,255,.22);overflow:hidden}
+.countbar i{display:block;height:100%;width:0;background:#fff;transition:width .5s linear}
+@media(max-width:650px){.board-frame{width:min(100%,390px)}.board{width:100%}}
