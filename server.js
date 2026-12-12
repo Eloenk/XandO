@@ -27,6 +27,7 @@ const snapshot = (room, player, sessionToken) => ({
   turnEndsAt:room.turnEndsAt, lastTimeoutPlayer:room.lastTimeoutPlayer, lastTimeoutAt:room.lastTimeoutAt,
   players:room.players.map((p, seat) => p ? {name:p.name, connected:[...room.clients].some(client => client.player === seat && client.readyState === WebSocket.OPEN)} : null),
   closedBy:room.closedBy || null,
+  closedAt:room.closedAt || null,
   ...(player === undefined ? {} : {player}), ...(sessionToken ? {token:sessionToken} : {})
 });
 const fail = (res, status, error) => sendJSON(res, status, {error});
@@ -90,7 +91,7 @@ function closeRoom(room, closedBy = null) {
   stopTurnTimer(room);
   for (const timer of room.disconnectTimers) clearTimeout(timer);
   room.disconnectTimers = [null, null];
-  room.status = 'closed'; room.closedBy = closedBy;
+  room.status = 'closed'; room.closedBy = closedBy; room.closedAt = Date.now();
   broadcast(room);
 }
 function startDisconnectTimeout(room, seat) {
@@ -114,7 +115,7 @@ async function handleAPI(req, res, path) {
     let code; do { code = token(3).toUpperCase(); } while (rooms.has(code));
     const playerToken = token();
     const room = {code,size,mode,gameNumber:1,totalGames:mode==='series'?SERIES_TOTAL_GAMES:1,seriesWinner:null,board:emptyBoard(size),turn:randomInt(0,2),status:'waiting',winner:null,winningLine:null,scores:[0,0],lineAnimEndsAt:null,roundEndsAt:null,turnEndsAt:null,lastTimeoutPlayer:null,lastTimeoutAt:null,turnTimer:null,
-      players:[{token:playerToken,name},null],clients:new Set(),disconnectTimers:[null,null],closedBy:null};
+      players:[{token:playerToken,name},null],clients:new Set(),disconnectTimers:[null,null],closedBy:null,closedAt:null};
     rooms.set(code, room);
     return sendJSON(res, 200, snapshot(room, 0, playerToken));
   }
@@ -141,6 +142,14 @@ async function handleAPI(req, res, path) {
   if (player < 0) return fail(res, 403, 'You are not a player in this room.');
   if (path === '/api/leave') {
     closeRoom(room, room.players[player].name);
+    return sendJSON(res, 200, snapshot(room, player));
+  }
+  if (path === '/api/replay') {
+    if (room.status !== 'series-finished' || room.mode !== 'series') return fail(res, 409, 'The series is not ready to replay.');
+    room.gameNumber=1; room.size=SERIES_SIZES[0]; room.board=emptyBoard(room.size); room.turn=randomInt(0,2);
+    room.status='playing'; room.winner=null; room.winningLine=null; room.scores=[0,0]; room.seriesWinner=null;
+    room.lineAnimEndsAt=null; room.roundEndsAt=null; room.lastTimeoutPlayer=null; room.lastTimeoutAt=null;
+    startTurnTimer(room); broadcast(room);
     return sendJSON(res, 200, snapshot(room, player));
   }
   if (path === '/api/move') {

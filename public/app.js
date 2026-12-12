@@ -1,5 +1,5 @@
 const $ = selector => document.querySelector(selector);
-let size = 3, mode = 'classic', game = null, socket = null, reconnectTimer = null, countdownTimer = null, turnClockTimer = null, toastTimer, copyTimer, advancing = false, boardSignature = '', lastTimeoutAt = 0;
+let size = 3, game = null, socket = null, reconnectTimer = null, countdownTimer = null, turnClockTimer = null, closedTimer = null, harderTimer = null, toastTimer, copyTimer, advancing = false, boardSignature = '', lastTimeoutAt = 0;
 const tabId = globalThis.crypto?.randomUUID?.() || String(Date.now()) + Math.random();
 const roomTabs = 'BroadcastChannel' in window ? new BroadcastChannel('xando-room-tabs') : null;
 const probeReplies = new Map();
@@ -34,11 +34,6 @@ document.querySelectorAll('.sizes button[data-size]').forEach(button => button.a
   document.querySelectorAll('.sizes button[data-size]').forEach(item => item.classList.remove('selected'));
   button.classList.add('selected'); size = Number(button.dataset.size);
 }));
-document.querySelectorAll('.modes button[data-mode]').forEach(button => button.addEventListener('click', () => {
-  document.querySelectorAll('.modes button[data-mode]').forEach(item => item.classList.remove('selected'));
-  button.classList.add('selected'); mode = button.dataset.mode;
-  $('#board-picker').classList.toggle('hidden', mode === 'series');
-}));
 async function api(path, data) {
   const response = await fetch('/api/' + path, {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(data)});
   const result = await response.json();
@@ -47,12 +42,21 @@ async function api(path, data) {
 }
 function showError(message) { $('#error').textContent = message || ''; }
 function playerName() { return $('#name').value.trim(); }
-async function create() {
+function openModeDialog() {
   showError(''); const name = playerName();
   if (!name) { $('#name').focus(); return showError('Enter your username to create a room.'); }
+  $('#mode-error').textContent = '';
+  $('#create-board-step').classList.add('hidden');
+  $('#create-mode-step').classList.remove('hidden');
+  $('#mode-dialog').classList.remove('hidden');
+}
+async function create(mode) {
+  const name = playerName();
+  if (!name) { $('#mode-dialog').classList.add('hidden'); $('#name').focus(); return showError('Enter your username to create a room.'); }
+  $('#mode-dialog').classList.add('hidden');
   $('#create').disabled = true;
   try { game = await api('create', {size, mode, name}); enterGame(); }
-  catch (error) { showError(error.message); }
+  catch (error) { $('#mode-error').textContent = error.message; $('#mode-dialog').classList.remove('hidden'); }
   finally { $('#create').disabled = false; }
 }
 async function join() {
@@ -83,13 +87,26 @@ function connectRoom() {
         const timedOut = next.players[next.lastTimeoutPlayer]?.name || 'A player';
         toast(timedOut + ' ran out of time. Turn passed.');
       }
-      game = {...game, ...next, player}; draw(game);
+      acceptUpdate({...next, player});
       if (game.status === 'closed') roomSocket.close();
     }
     catch (error) { console.error('Invalid room update', error); }
   };
   roomSocket.onclose = () => { if (socket === roomSocket && game && game.status !== 'closed') reconnectTimer = setTimeout(connectRoom, 1000); };
   roomSocket.onerror = () => roomSocket.close();
+}
+function acceptUpdate(next) {
+  const previous = game;
+  const player = Number.isInteger(next.player) ? next.player : previous.player;
+  if (previous.mode === 'series' && next.mode === 'series' && next.status === 'playing' && next.gameNumber > previous.gameNumber && Math.floor((next.gameNumber - 1) / 5) > Math.floor((previous.gameNumber - 1) / 5)) showHarder(next.gameNumber);
+  game = {...previous, ...next, player}; draw(game);
+}
+function showHarder(gameNumber) {
+  const marks = gameNumber > 10 ? '!!!' : '!!';
+  $('#harder-message').textContent = 'HARDER' + marks;
+  $('#harder-overlay').classList.remove('hidden');
+  clearTimeout(harderTimer);
+  harderTimer = setTimeout(() => $('#harder-overlay').classList.add('hidden'), 2600);
 }
 function draw(g) {
   const n = g.size, board = $('#board');
@@ -158,6 +175,8 @@ function draw(g) {
   const closed = g.status === 'closed';
   $('#room-closed').classList.toggle('hidden', !closed);
   $('#closed-message').textContent = g.closedBy ? g.closedBy + ' left the game. The room is closed for both players.' : 'A player was disconnected too long. The room is closed for both players.';
+  if (closed) startClosedCountdown(g.closedAt || Date.now() + 5000);
+  else { clearInterval(closedTimer); closedTimer = null; }
   const countdownStartsAt = g.lineAnimEndsAt || (g.roundEndsAt - 5000);
   $('#round-overlay').classList.toggle('hidden', !finished || Date.now() < countdownStartsAt);
   if (finished) {
@@ -199,13 +218,25 @@ function startCountdown() {
     }
     if (remaining === 0 && !advancing) {
       advancing = true;
-      try { game = {...game, ...await api('reset', {code:game.code, token:game.token})}; draw(game); }
+      try { acceptUpdate(await api('reset', {code:game.code, token:game.token})); }
       catch (error) { if (!error.message.includes('countdown')) toast(error.message); }
       finally { advancing = false; }
     }
   }, 100);
 }
-async function reset() { try { game = {...game, ...await api('reset', {code:game.code, token:game.token})}; draw(game); } catch (error) { toast(error.message); } }
+function startClosedCountdown(closedAt) {
+  if (closedTimer) return;
+  const update = () => {
+    const remaining = Math.max(0, closedAt + 5000 - Date.now());
+    $('#closed-countdown').textContent = String(Math.ceil(remaining / 1000));
+    $('#closed-count-fill').style.width = Math.min(100, Math.max(0, (5000 - remaining) / 50)) + '%';
+    if (remaining === 0) { clearInterval(closedTimer); closedTimer = null; back(); }
+  };
+  update();
+  if (game) closedTimer = setInterval(update, 100);
+}
+async function reset() { try { acceptUpdate(await api('reset', {code:game.code, token:game.token})); } catch (error) { toast(error.message); } }
+async function replaySeries() { try { acceptUpdate(await api('replay', {code:game.code, token:game.token})); } catch (error) { toast(error.message); } }
 async function leaveGame() {
   if (!game) return back();
   try { await api('leave', {code:game.code, token:game.token}); }
@@ -223,13 +254,19 @@ async function copyCode() {
     toast('Room code copied');
   } catch { toast('Room code: ' + game.code); }
 }
-function back() { game = null; clearTimeout(reconnectTimer); clearInterval(countdownTimer); clearInterval(turnClockTimer); countdownTimer = null; turnClockTimer = null; advancing = false; socket?.close(); socket = null; sessionStorage.removeItem('xando'); $('#game').classList.add('hidden'); $('#lobby').classList.remove('hidden'); showError(''); }
+function back() { game = null; clearTimeout(reconnectTimer); clearTimeout(harderTimer); clearInterval(countdownTimer); clearInterval(turnClockTimer); clearInterval(closedTimer); countdownTimer = null; turnClockTimer = null; closedTimer = null; harderTimer = null; advancing = false; socket?.close(); socket = null; sessionStorage.removeItem('xando'); $('#game').classList.add('hidden'); $('#lobby').classList.remove('hidden'); showError(''); }
 
-$('#create').addEventListener('click', create); $('#join').addEventListener('click', join);
+$('#create').addEventListener('click', openModeDialog); $('#join').addEventListener('click', join);
+document.querySelector('[data-create-mode="classic"]').addEventListener('click', () => { $('#create-mode-step').classList.add('hidden'); $('#create-board-step').classList.remove('hidden'); });
+document.querySelector('[data-create-mode="series"]').addEventListener('click', () => create('series'));
+$('#board-continue').addEventListener('click', () => create('classic'));
+$('#mode-back').addEventListener('click', () => { $('#create-board-step').classList.add('hidden'); $('#create-mode-step').classList.remove('hidden'); });
+$('#cancel-create').addEventListener('click', () => $('#mode-dialog').classList.add('hidden'));
+document.addEventListener('keydown', event => { if (event.key === 'Escape') $('#mode-dialog').classList.add('hidden'); });
 $('#brand').addEventListener('click', event => { if (game) { event.preventDefault(); leaveGame(); } });
 $('#code').addEventListener('input', event => { event.target.value = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
 $('#code').addEventListener('keydown', event => { if (event.key === 'Enter') join(); });
-$('#reset').addEventListener('click', reset); $('#room').addEventListener('click', copyCode); $('#back').addEventListener('click', leaveGame); $('#closed-back').addEventListener('click', back); $('#series-back').addEventListener('click', leaveGame);
+$('#reset').addEventListener('click', reset); $('#replay-series').addEventListener('click', replaySeries); $('#room').addEventListener('click', copyCode); $('#back').addEventListener('click', leaveGame); $('#closed-back').addEventListener('click', back); $('#series-back').addEventListener('click', leaveGame);
 const roomFromLink = new URLSearchParams(location.search).get('room')?.trim().toUpperCase();
 if (roomFromLink && /^[A-Z0-9]{6}$/.test(roomFromLink)) {
   $('#code').value = roomFromLink;
