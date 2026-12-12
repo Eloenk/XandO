@@ -11,6 +11,13 @@ input{background:#29251F;border-color:#514738;color:#E8DDC6}
 input:focus{border-color:#B59A68}
 .sizes button{background:#29251F;border-color:#514738;color:#E8DDC6}
 .sizes button.selected{background:#514738;border-color:#B59A68;box-shadow:none}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 19px}
+.modes button{background:#29251F;border:1px solid #514738;border-radius:5px;text-align:left;color:#E8DDC6;padding:10px 11px;cursor:pointer}
+.modes button.selected{background:#514738;border-color:#B59A68}
+.modes button b{display:block;font:600 12px 'DM Mono',monospace;letter-spacing:.5px}
+.modes button small{display:block;color:#B59A68;font:9px 'DM Mono',monospace;margin-top:5px}
+.series-progress{text-align:center;color:#B59A68;font:10px 'DM Mono',monospace;letter-spacing:1px;margin:7px 0 0}
+.series-score{margin:14px 0 0;color:#fff;font:12px 'DM Mono',monospace;letter-spacing:.5px}
 .primary{background:#B59A68;color:#29251F}
 .primary:hover{background:#c4aa7b}
 .join button,.reset{border-color:#B59A68;background:#514738;color:#E8DDC6}
@@ -39,6 +46,15 @@ button.room.copied{background:#E8DDC6;color:#29251F}
 .score-player:last-child{text-align:right;align-items:flex-end}
 .score-player b{color:#fff;font:600 16px 'DM Mono',monospace}
 .score-divider{color:#fff;font-size:17px}
+.turn-meta{display:flex;align-items:center;gap:13px}
+.turn-timer-wrap{display:flex;align-items:center;gap:8px;color:#E8DDC6;font:9px 'DM Mono',monospace;letter-spacing:.5px}
+.turn-clock{position:relative;width:42px;height:42px;display:grid;place-items:center;color:#E8DDC6;font:600 14px 'DM Mono',monospace}
+.turn-clock svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.turn-clock circle{fill:none;stroke-width:3}
+.clock-track{stroke:#514738}
+.clock-progress{stroke:#B59A68;stroke-dasharray:119.38;stroke-dashoffset:0;stroke-linecap:round;transition:stroke .2s}
+.turn-clock.urgent .clock-progress{stroke:#E8DDC6}
+.turn-clock span{position:relative;z-index:1}
 .round-overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(41,37,31,.34);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff}
 .round-band{width:100%;padding:30px 20px 24px;text-align:center;background:rgba(41,37,31,.94);border-top:1px solid rgba(232,221,198,.28);border-bottom:1px solid rgba(232,221,198,.28);color:#fff}
 .round-kicker,.round-message,.countdown{color:#fff}
@@ -47,4 +63,6 @@ button.room.copied{background:#E8DDC6;color:#29251F}
 .countdown{font:600 clamp(62px,12vw,94px)/1 'Space Grotesk',sans-serif;margin:4px 0 8px}
 .countbar{height:3px;max-width:420px;margin:20px auto 0;background:rgba(255,255,255,.22);overflow:hidden}
 .countbar i{display:block;height:100%;width:0;background:#fff;transition:width .5s linear}
-@media(max-width:650px){.board-frame{width:min(100%,390px)}.board{width:100%}nav{gap:5px}nav button:not(.room){padding:7px 8px;font-size:9px}.room{padding:6px 8px;font-size:8px}}
+.closed-back{margin-top:18px;padding:10px 16px;border:0;border-radius:5px;background:#B59A68;color:#29251F;font-weight:700;cursor:pointer}
+.closed-back:hover{background:#c4aa7b}
+@media(max-width:650px){.board-frame{width:min(100%,390px)}.board{width:100%}nav{gap:5px}nav button:not(.room){padding:7px 8px;font-size:9px}.room{padding:6px 8px;font-size:8px}.turn-timer-wrap{font-size:8px;gap:5px}.turn-clock{width:36px;height:36px;font-size:12px}.turn-meta{gap:8px}}
